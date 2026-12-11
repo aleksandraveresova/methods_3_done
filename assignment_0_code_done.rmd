@@ -1,0 +1,500 @@
+---
+title: "Assignment 0, Methods 3, 2026"
+author: "Isabella Kjerside Jensen-Dahm \\\nMalou Thousig Møller \\\nTamara Demcáková
+  \\\nAleksandra Veresova \n"
+date: "24.09.2026"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+<style type="text/css">
+  body{
+  font-size: 14pt;
+}
+</style>
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, tidy = TRUE, tidy.opts = list(width.cutoff = 60))
+
+options(width = 60)
+```
+
+```{r include=FALSE}
+library(lmerTest)
+library(tidyverse)
+library(lmerTest)
+library(fields)
+library(lme4)
+```
+
+# Exercise A - describing the dataset and understanding the nature of its variables
+--------------------------------------------------- *Isabella Kjerside Jensen-Dahm* ------------------------------------------------  
+
+
+```{r, load-data}
+politeness <- read.csv('politeness.csv')
+```
+
+## 1) Describe the dataset, such that someone who happened upon this dataset could understand the 7 variables and what they contain.
+
+* **Gender** = describes the gender of the participants, in this case all the subjects were either male or female.
+* **Attitude** = whether the interaction was polite or informal
+* **Scenario** = Scenarios were interaction contexts and included things like “asking for a favor” or “making an appointment". 
+Subjects had to go through 7 scenarios in both the formal and informal attitude (but be aware that there was 12 NA's, 
+meaning that not all subjects went through all 7 scenarios in both conditions (formal or informal) 
+* **Total duration** = duration of the response (in s)
+* **f0mn** = mean fundamental frequency (in Hz)
+* **Hiss count** = number of loud noisy breath intakes
+* **Subject** = each participant in this study gets a number (range starting from 1)
+
+
+
+
+
+--------------------------------------------------- *Isabella Kjerside Jensen-Dahm* ------------------------------------------------  
+
+### i. in this description, categorise the 7 variables into either nominal, ordinal, interval or ratio.   
+
+* **subject** = nominal
+* **gender** = nominal
+* **scenario** = nominal
+* **attitude** = nominal
+* **total_duration** = ratio
+* **f0mn** = ratio
+* **hiss_count** = ratio
+
+
+--------------------------------------------------- *Tamara Demcáková* ------------------------------------------------  
+    
+### ii. include number of observations and missing observations.
+
+```{r fig.cap= "Rows and Columns positions of NA values"}
+nrow(politeness)
+sum(is.na(politeness))
+
+```
+
+Overall there are 224 observations, wherein 12 of these observations are missing observations.
+    
+
+
+--------------------------------------------------- *Malou Thousig Møller* ------------------------------------------------  
+
+### iii. what do you think are the response variables, i.e. what could work as *y* in fitting models?
+
+We assume that these variables could work as the response variables (y) when fitting models 
+
+- **f0mn** = what’s their fundamental frequency in different scenarios and/or attitudes?
+- **hiss_count** = how much are they hissing in different scenarios and/or attitudes?
+- **total_duration** = how does the different attitudes change the total duration time?
+
+
+
+
+--------------------------------------------------- *Aleksandra Veresova* ------------------------------------------------ 
+
+## 2) Do some analyses with *scenario* as an independent variable  
+
+
+### i. fit a multilevel model with _f0mn_ as the dependent variable and *scenario* as the independent variable. Model different intercepts for each _subject_
+
+```{r}
+model1 = lmer(f0mn ~ scenario + (1|subject), data = politeness)
+```
+
+
+--------------------------------------------------- *Aleksandra Veresova* ------------------------------------------------ 
+
+### ii. now fit a similar model, but this time have _scenario_ be a nominal variable
+
+```{r}
+scenario_fact = as.factor(politeness$scenario)
+model2 = lmer(f0mn ~ scenario_fact + (1|subject), data = politeness)
+```
+
+
+
+--------------------------------------------------- *Malou Thousig Møller* ------------------------------------------------  
+
+### iii. judging from the residual variance, (_sigma(model)_), what difference does it make whether you encode _scenario_ as a categorical variable or as an integer variable? Why do you get the difference?
+
+
+```{r}
+sigma(model1)
+sigma(model2)
+```
+
+We´re explaining slightly more variance when the scenario is treated as a categorical variable (30.67)  than an integer variable (32.11). When scenario is treated as an integer, R treats it as a continuous numerical predictor. A continuous numerical predictor is an independent variable whose numerical “increases” have meaningful, measurable distances. Therefore, the model tries to fit a straight line as it treats the scenarios as numerical values on a scale rather than as separate conditions. When scenario is changed into a categorical variable however, R treats each scenario as a separate category. Now the model is considered more flexible, since each scenario can have its own mean. This flexibility might be why treating scenario as a categorical value allows for more explained variance. 
+
+
+
+
+--------------------------------------------------- *Tamara Demcáková* ------------------------------------------------  
+
+### iv. plot the model matrices, _X_, from the two models, using _image.plot_ from the _fields_ package; describe the two models, and describe the difference between the two kinds of models fitted from these plots.
+
+Model1 and model2 are basically identical except for their design matrices (X1 and X2)
+
+```{r}
+X1 = model.matrix(model1)
+
+image.plot(
+  x = 1:ncol(X1),
+  y = 1:nrow(X1),
+  z = t(X1),
+  main = "Model1 design matrix",
+  xaxt = "n",   
+  xlab = "Parameter",
+  ylab = "Observation"
+)
+
+axis(1, at = 1:ncol(X1),
+     labels = colnames(X1))
+
+
+```
+
+The design-matrix for model1 has 2 columns. The left column represents the intercept, which is a column of 1s and is therefore completely dark blue. It acts as the constant baseline applied to every single observation equally. The right column contains values looping from 1-7. The idea is to indicate one of the 7 different scenarios, but the model treats these integers as quantitative values. 
+
+Since scenarios are not quantitative but categorical variables they need to be dummy coded in the design matrix.
+
+```{r}
+X2 = model.matrix(model2)
+
+image.plot(
+  y = 1:nrow(X2),
+  z = t(X2),
+  main = "Model2 design matrix",
+  xaxt = "n",  
+  xlab = "Parameter",
+  ylab = "Observation"
+)
+
+axis(
+  1,
+  at = seq(0, 1, length.out = ncol(X2)),
+  labels = colnames(X2),
+  las = 2,
+  cex.axis = 0.7
+)
+
+
+```
+
+
+Model2 uses “dummy coded” design matrix (meaning that categorical predictors are represented as 0s and 1s), as R now treats scenario as a categorical variable. We can see that the first column is the intercept (scenario 1) while the other 6 columns represent the remaining 6 scenarios using only 1s and 0s (hence why the model only uses dark blue and red).
+Each row in the matrix represents the observations going through the 7 scenarios. There are 16 lines in each column because there were 16 participants. Thick red lines mean we got data from both the polite and informal attitude, while the thin/absent lines (like in scenario 3) indicate that the participant either only completed one scenario or did not complete the scenario at all (the missing observations stated earlier). 
+
+
+--------------------------------------------------- *Malou Thousig Møller* -------------------------------------------------- 
+
+## 3) Which variables should be indicated as nominal/categorical?  
+
+
+Subject, gender, scenario and attitude should be treated as nominal and categorical since these values represent distinct categories with no ordering or mathematical meaning
+
+### i. use _factor()_ to explicitly change these variables into the nominal/categorical category
+
+```{r}
+politeness$subject = factor(politeness$subject)
+politeness$gender = factor(politeness$gender)
+politeness$scenario = factor(politeness$scenario)
+politeness$attitude = factor(politeness$attitude)
+```
+
+
+# Exercise B - pooling - linear regression
+
+--------------------------------------------------- *Isabella Kjerside Jensen-Dahm* ------------------------------------------------ 
+
+## 1) Across _scenario's_, Do a no-pooling model, a complete-pooling model and a partial-pooling model with _total_duration_ as the dependent variable and *f0mn* as the independent variable. Model individual intercepts for each _scenario_ for the partial pooling and the no-pooling models
+
+**Pooling**
+```{r}
+pooling <- lm(total_duration ~ f0mn, data = politeness)
+```
+
+**No pooling:**
+```{r}
+no_pooling <- lm(total_duration ~  f0mn + scenario -1, data = politeness)
+```
+
+**Partial pooling:** 
+```{r}
+part_pooling <- lmer(total_duration~f0mn + (1 | scenario), data = politeness)
+```
+
+--------------------------------------------------- *Isabella Kjerside Jensen-Dahm* ------------------------------------------------ 
+
+### i. compare the residual variance between the three models - which results in explaining most variance?
+
+```{r}
+SD_pooling = sigma(pooling)
+res_var_pooling = SD_pooling * SD_pooling
+
+SD_no_pooling = sigma(no_pooling)
+res_var_no_pooling = SD_no_pooling * SD_no_pooling
+
+SD_part_pooling = sigma(part_pooling)
+res_var_part_pooling = SD_part_pooling * SD_part_pooling
+
+print(res_var_pooling)
+print(res_var_no_pooling)
+print(res_var_part_pooling)
+
+```
+
+The residual variance in the pooling model was 580.3545 with a residual SD of 24.09, which is the highest of the three, while the no pooling and partial pooling showed the same residual variance (137.0635) and SD (11.71 and 11.71 respectively). Therefore no-pooling and partial-pooling models explain the most variance. We can assume that the two numbers are almost identical, since there are only minor data differences (most participants completed both conditions with few NAs) between the scenarios. This means there is almost no hierarchical shrinkage forced upon the estimates to alter the fit of the model, as the amount of data per scenario is sufficient. 
+
+ --------------------------------------------------- *Isabella Kjerside Jensen-Dahm* ------------------------------------------------ 
+
+### ii. for the partial-pooling model, add different intercepts for each _subject_ and compare the residual variance in this model with the remaining three  
+
+```{r}
+partial_pooling_with_subjects = lmer(total_duration~f0mn + (1 | scenario) + (1 | subject), data = politeness)
+
+res_var_part_pool_with_subjects = sigma(partial_pooling_with_subjects) * sigma(partial_pooling_with_subjects)
+
+print(res_var_part_pool_with_subjects)
+```
+
+More variance is explained (82.15, residual SD = 9.06) compared to the other three models. When we are only including (1 | scenario) the model will only account for the fact that different situations naturally make people speak faster or slower. Hence, differences between subjects will be treated as random noise. But by adding (1 | subject) we are also accounting for the personal differences between subjects, which explains the residual variance being smaller.
+
+--------------------------------------------------- *Isabella Kjerside Jensen-Dahm* ------------------------------------------------ 
+
+### iii. how would you model a no-pooling model that took both _subject_ and _scenario_ into account?
+
+```{r}
+No_pooling <- lm(total_duration ~  f0mn + scenario + subject -1, data = politeness)
+```
+The no pooling model gives both scenario and subject each different parameters, assuming they do not come from same shared distribution.By using "-1" we remove the overall intercept and instead estimate separate coefficients for each level of subject and scenario. 
+
+
+--------------------------------------------------- *Isabella Kjerside Jensen-Dahm* ------------------------------------------------ 
+
+### iv. each _subject_ was exposed to each _scenario_; what is the effect of using the second-level effect (1 + subject:scenario) with the first-level effects already modeled?
+
+```{r}
+multilevel_no_pooling_subscen = lmer(total_duration ~ f0mn + (1 | scenario) + (1 | subject) + (1 | subject:scenario), data = politeness)
+
+res_var_multi_no_pooling_subscen = sigma(multilevel_no_pooling_subscen) * sigma(multilevel_no_pooling_subscen)
+print(res_var_multi_no_pooling_subscen)
+```
+
+This model leaves less variance unexplained than the previous one (residual variance = 56.05). The effect is due to the fact that we are now looking at the interaction of who is in what condition, as some subjects might behave uniquely in certain situations. By accounting for the subject-by-scenario interaction, there is less left-over unexplained noise which lowers the variance.
+
+
+
+
+
+--------------------------------------------------- *Aleksandra Veresova* ------------------------------------------------ 
+
+## 2) Plot a model for each subject, ignoring scenarios for now `total_duration ~ f0mn + (1 | subject)`
+
+--------------------------------------------------- *Aleksandra Veresova* ------------------------------------------------ 
+
+### i. create a plot with a subplot for each subject. This plot should contain the observed values for the dependent values and the fitted lines for each subject, ignoring differences in _scenarios_
+
+
+```{r}
+clean_politeness = na.omit(politeness)
+
+each_subject = lmer(total_duration ~ f0mn + (1 | subject), data = clean_politeness)
+clean_politeness <- mutate(clean_politeness, predictions = predict(each_subject))
+
+ggplot(clean_politeness, aes(x = f0mn, y = total_duration, color = attitude)) +
+  geom_point() +
+  geom_line(aes(y=predictions, group=1), color="black") +
+  facet_wrap(~ subject) +
+  labs(
+    x = "Fundamental frequency (Hz)",
+    y = "Interaction duration (s)"
+  )
+
+```
+
+
+--------------------------------------------------- *Aleksandra Veresova* ------------------------------------------------ 
+
+### ii. describe what the plots and the model reveal about the relationship between _total_duration_ and _f0mn_
+
+There is an inverse relationship between duration of the interaction and fundamental frequency of the speaker. Longer interactions were conducted in lower pitched voice than shorter interactions.
+
+
+--------------------------------------------------- *Aleksandra Veresova* ------------------------------------------------ 
+
+### iii. why do you think the slope is negative? (check the paper this is based on)
+
+Winter et. al (2012) reported on the effect of attitude on articulation rate (participants spoke more slowly in the formal condition and also included more non-lexical fillers like “oh”s and “uh”s) and on fundamental frequency (the average fundamental frequency was lower in the formal condition). Based on these results we expected to see a negative relationship between duration and fundamental frequency, thus the negative slope in the plots supports this inference.
+
+
+# Exercise C - pooling - categorical predictors
+
+--------------------------------------------------- *Tamara Demcáková* ------------------------------------------------  
+
+## 1) Fit a partial-pooling model with the dependent variable _f0mn_ and the independent variable _attitude_. For second-level effects, include intercepts for _subject_ and _scenario_
+   
+```{r}
+mC1 <- lmer(f0mn ~ attitude + (1 | subject) + (1 | scenario), data = politeness)
+```
+   
+   
+--------------------------------------------------- *Tamara Demcáková* ------------------------------------------------  
+
+### i. explain what the first-level effects say about the effect of attitude on fundamental frequency, _f0mn_, and explain what the two second level effects say about the variance around those group level effects
+
+```{r}
+fixef(mC1)
+VarCorr(mC1)
+print(VarCorr(mC1),comp="Variance")
+```
+    
+
+
+* **First-level effect:** The intercept (203.78 Hz) is the expected mean f0 in the informal attitude and the coefficient for attitude represents the average expected difference in pitch (Hz) when speaking politely. The model estimated a slope of -14.72 Hz between informal and polite attitude.
+    
+* **Second-level effect:** The variances of (1 | subject) (4033.7 Hz²) and (1 | scenario) (105.3 Hz²) quantify pitch variation across individual talkers and across scenarios. The subjects varied around the population intercept with SD of 63.51 Hz and scenarios varied with SD of 10.26 Hz
+
+
+--------------------------------------------------- *Tamara Demcáková* ------------------------------------------------  
+        
+### ii. also plot the _X_ and _Z_ matrices using _image.plot()_ (for the _Z_, you will have to apply _as.matrix()_ as _image.plot()_ does not handle sparse matrices). Explain what they mean
+
+```{r}
+X = as.matrix(getME(mC1, "X"))
+
+image.plot(
+  x = 1:ncol(X),
+  y = 1:nrow(X),
+  z = t(X), 
+  main = "Fixed Effects Matrix X",   
+  xaxt = "n",   
+  xlab = "Parameter",
+  ylab = "Observation"
+
+)
+
+axis(
+  1,
+  at = 1:ncol(X),
+  labels = c("Intercept", "Attitude")
+)
+
+```
+
+    
+ **Fixed effect design matrix x**
+    
+* Solid red area - column 1 (intercept), estimates the overall baseline pitch across all trials for the reference attitude condition
+     
+* Striped area - column 2 (attitude) - indicator variable coded as either 1 'polite condition' or 0 'informal condition' 
+
+
+
+```{r}
+Z = as.matrix(getME(mC1, "Z"))
+
+image.plot(
+  x = 1:ncol(Z),
+  y = 1:nrow(Z),
+  z = t(Z),
+  xaxt = "n",
+  main = "Random Effects Matrix Z",
+  xlab = "Parameter",
+  ylab = "Observation"
+)
+
+axis(1, at = 1:ncol(Z),
+     labels = colnames(Z), cex.axis = 0.6)
+
+```
+
+**Random Effect Design Matrix Z**
+
+* Most of the matrix has a dark blue color (0), as any individual trial belongs to exactly one speaker and one scenario at a time.  
+
+* (1 | subject) - big stairs section on the left - 16 diagonal boxes (9 female, 7 male participants). Each ‘box’ contains 1s belonging to the subject and 0s everywhere else, allowing each participant to have their own baseline pitch adjustment 
+
+* (1 | scenario) - thin slanted strips on the right - each ‘strip’ represents 7 columns (scenarios 1 through 7). (Almost) all participants went through all 7 scenarios, thus we get periodic striped patterns along the top, it allows for individual baseline pitch shift for each scenario. 
+
+
+
+--------------------------------------------------- *Tamara Demcáková* ------------------------------------------------  
+
+### iii. fit an identical model, except that you remove _scenario_ from the second-level effects. For both models, find the std. errors associated with the group-level effect of attitude - how do they differ and why?
+
+```{r}
+mC1_no_scen <- lmer(f0mn ~ attitude + (1 | subject), data = politeness)
+
+summary(mC1)$coefficients["attitudepol", c("Estimate", "Std. Error")]
+summary(mC1_no_scen)$coefficients["attitudepol", c("Estimate", "Std. Error")]
+```
+
+Comparison of standard errors: in the first model (mC1), the SE is 4.10 Hz and increases to 4.31 Hz for the second model (mC1_no_scen) which omits the scenario. Because the second model ignores the differences between scenarios by failing to account for that source of structured variation, the estimate becomes less precise thus resulting in a slightly higher standard error.
+
+
+--------------------------------------------------- *Malou Thousig Møller* -------------------------------------------------- 
+
+## 2) Making the second-level effects more complicated -  now fit the two models with the formulas: `f0mn ~ attitude * gender + (1 | subject) + (1 | scenario)` and `f0mn ~ attitude * gender + (gender | subject) + (1 | scenario)`  
+
+```{r}
+model3 = lmer(f0mn ~ attitude * gender + (1 | subject) + (1 | scenario), data = politeness)
+model4 = lmer(f0mn ~ attitude * gender + (gender | subject) + (1 | scenario), data = politeness)
+
+```
+
+
+
+
+
+--------------------------------------------------- *Malou Thousig Møller* -------------------------------------------------- 
+
+### i. explain what each of the group-level effects and _subject_ and _scenario_ effects mean
+```{r}
+VarCorr(model3)
+print(VarCorr(model3),comp="Variance")
+```
+
+**Model 3**: 
+The model above estimates a between-subject variance (1 | subject) of 584.4 Hz^2 and a standard deviation of 24.17 Hz. The model estimates a random intercept for each subject which captures the individual differences in fundamental frequency. The model also estimates a between-scenario variance (1 | scenario) of 106.4 Hz^2 and a standard deviation of 10.32 Hz. The model estimates a random intercept for each scenario which meant to show how much average pitch varies across the 7 scenarios. 
+
+```{r}
+VarCorr(model4)
+print(VarCorr(model4),comp="Variance")
+```
+
+**Model 4**: 
+Like in model 3, model 4 estimates a variance in pitch across scenarios (1 | scenario) of 106.5 Hz^2 and a standard deviation of 10.32 Hz. However, the second model changes the group-level effects by introducing gender as a random slope for each subject along with a random intercept for each subject. Now we see that the subject-level variance has been split into a subject intercept variance of 536.20 Hz^2 with a standard deviation of 23.16 Hz and a gender slope variance (genderM) of 685.24 Hz^2 with a standard deviation of 26.18 Hz. This measures how much the effect of gender on pitch varies from one person to another. Furthermore, we see that there is a negative correlation between a subject’s fundamental frequency intercept and their gender effect slope of -0.47. This suggests that the parameters are not independent of each other.
+
+
+--------------------------------------------------- *Malou Thousig Møller* -------------------------------------------------- 
+
+### ii. compare the within-group standard deviation, $\hat\sigma_y$ between the two models - why don't they differ?
+
+
+```{r}
+sigma(model3)
+sigma(model4)
+```
+
+The within-group standard deviation (29.76 Hz) is almost the same in both of the models. This is because each participant only has one gender and their gender does not change across their trials. Since the gender does not change from trial to trial then adding gender as a random slope across the subjects does not give the model any additional information about why the subject’s pitch changes between their own trials. The leftover variation of the pitch in the subject’s own trials stays the same.
+
+
+
+
+--------------------------------------------------- *Malou Thousig Møller* -------------------------------------------------- 
+
+### iii. fit this model `f0mn ~ attitude * gender + (gender | subject) + (gender | scenario)`; why does it give a singular fit? and why would you expect this given the design of the study?
+
+
+```{r, warning=FALSE}
+model5 = lmer(f0mn ~ attitude * gender + (gender | subject) + (gender | scenario), data = politeness)
+
+VarCorr(model5)
+```
+
+It is a singular fit because we got a correlation of -1. This probably means the random effects are too complex given the number of observations we have in this dataset. The model therefore hits a “boundary”. We can expect this to happen given this study’s design since gender does not vary within-subject.
+
