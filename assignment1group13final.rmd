@@ -1,0 +1,595 @@
+---
+title: "Assignment 1, Methods 3, 2026"
+date: "7.10.2026"
+output:
+  pdf_document:
+    fig_caption: true
+  html_document:
+    df_print: paged
+fontsize: 11pt
+geometry: margin=1in
+header-includes:
+  - \usepackage{needspace}
+  - \usepackage{float}
+  - \usepackage{etoolbox}
+  - \newcommand{\contributorline}[1]{\Needspace{12\baselineskip}\par\medskip\begin{center}\rule{0.27\linewidth}{0.4pt}\quad\textit{#1}\quad\rule{0.27\linewidth}{0.4pt}\end{center}\medskip}
+  - \pretocmd{\section}{\Needspace{8\baselineskip}}{}{}
+  - \pretocmd{\subsection}{\Needspace{7\baselineskip}}{}{}
+  - \pretocmd{\subsubsection}{\Needspace{6\baselineskip}}{}{}
+author: | 
+  Isabella Kjerside Jensen-Dahm \
+  Malou Thousig Møller \
+  Tamara Demcáková \
+  Aleksandra Veresova 
+---
+
+<style type="text/css">
+body {
+  font-size: 11pt;
+  line-height: 1.45;
+}
+
+</style>
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  tidy = FALSE,
+  fig.align = "center",
+  fig.pos = "H",
+  out.width = "90%"
+)
+
+options(width = 70)
+
+library(data.table)
+library(dplyr)
+library(lme4)
+library(lmerTest)
+library(readbulk)
+library(readr)
+library(ggplot2)
+library(MuMIn)
+library(emmeans)
+```
+
+
+# Exercises and objectives
+The objectives of the exercises of this assignment are:  
+A) Download and organise the data and model  
+B) Fit multilevel models for binomial data  
+C) Fit multilevel models for count data  
+
+
+# Exercise A - Download and organise the data and model
+
+
+
+
+\contributorline{Tamara Demcáková}
+
+## 1) Put the data from all subjects into a single data frame  
+
+
+```{r message = FALSE}
+data <- read_bulk(
+  directory = "experiment_2",
+  fun = read_csv,
+  col_types = cols()
+)
+```
+
+
+## 2) Describe the data and construct extra variables from the existing variables
+
+### i. Add a variable to the data frame and call it *correct* (have it be a *logical* variable). Assign a 1 to each row where the subject indicated the correct answer and a 0 to each row where the subject indicated the incorrect answer (**Hint:** the variable *obj.resp* indicates whether the subject answered "even", *e* or "odd", *o*, and the variable *target_type* indicates what was actually presented.
+
+
+\contributorline{Aleksandra Veresova}
+
+```{r}
+data <- data %>% mutate(correct = as.integer(substr(target.type, 1, 1) == obj.resp))
+```
+    
+### ii. describe what the following variables in the data frame contain, *trial.type*, *pas*, *trial*, *target.contrast*, *cue*, *task*, *target_type*, *rt.subj*, *rt.obj*, *obj.resp*, *subject* and *correct*. (That means you can ignore the rest of the variables in your description). For each of them, indicate and argue for what `class` they should be classified into, e.g. *factor*, *numeric* etc., and apply that class! (**Don't code variables as ordinal; if you think they are ordinal, just code them as a factor**)
+    
+
+\contributorline{Malou Thousig Møller}
+
+\Needspace{8\baselineskip}
+
+**trial.type** 
+
+* *Description*: Whether the task was the “experiment” or the “staircase” procedure. The staircase procedure is a testing method that changes the difficulty of a task based on your answers to find your exact personal limit of an individual’s  visibility threshold. In this study, the  aim was to set the contrast at a level where participants would perform at approximately 75% accuracy.
+
+* *Type*: Factor
+
+* *Argument*: Categorical value with 2 levels
+
+
+\Needspace{8\baselineskip}
+
+**pas**  
+
+* *Description*: Perceptual Awareness Scale. 4-point introspective rating method. It has 4 categorically different ratings: No Experience (NE), Weak Glimpse (WG), Almost Clear Experience (ACE) and Clear Experience (CE). 
+
+* *Type*: Factor
+
+* *Argument*: Categorical variable with 4 levels.  Discrete groups that should not be treated as a number, even though the PAS scale is ordinal
+
+
+\Needspace{8\baselineskip}
+
+**trial** 
+
+* *Description*: Sequence number of the trial (so 1, 2, 3….)
+
+* *Type*: Numeric
+
+* *Argument*: The number of trials represent a discrete and countable number that represents the position of the trial in the sequence
+
+
+
+
+
+\contributorline{Tamara Demcáková}
+
+\Needspace{8\baselineskip}
+
+**target.contrast**
+
+* *Description*: How much brighter the white cue (stimuli) was compared to the gray  background (noise). This was measured in the unit of cd/m² (the standard metric for display brightness ). The contrast was adjusted for each participant individually to match their individual visibility threshold. The staircase procedure was completed before the experimental trials, after which the contrast was kept fixed. 
+
+* *Type*: Numeric
+
+* *Argument*: Contrast is a physical and measurable unit of the strength of the brightness
+
+
+\Needspace{8\baselineskip}
+
+**cue** 
+
+* *Description*: Identifies the specific set of possible digits (consisting of an even and an odd number) and the amount of possible digits in the set could either be 2 (16 combinations), 4 (36 combinations) or 8 (1 combination).
+
+* *Type*: Factor
+
+* *Argument*: Works as a form of categorical category where the numbers (like 13, 25 or 0) would represent the unique stimulus set for that task type.
+
+
+\Needspace{8\baselineskip}
+
+**task** 
+
+* *Description*: Indicates the size/type of task:  singles (2 digits in total), pairs (4 digits in total) or qudrauples (8 digits in total)
+
+* *Type*: Factor
+
+* *Argument*: Categorical variable with 3 levels
+
+
+
+
+
+\contributorline{Isabella Kjerside Jensen-Dahm}
+
+  \Needspace{8\baselineskip}
+
+**target.type** 
+
+* *Description*: Describes whether the target an even  or odd digit
+
+* *Type*: Factor
+
+* *Argument*: Categorical variable with 2 levels
+
+
+ \Needspace{8\baselineskip}
+
+**rt.subj** 
+
+* *Description*: Subjective response reaction time in seconds. In other words, time elapsed until button press (which would be either 1, 2, 3 or 4 in accordance with PAS)
+
+* *Type*: Numeric
+
+* *Argument*: Time is a continuous variable 
+
+
+ \Needspace{8\baselineskip}
+
+**rt.obj** 
+
+* *Description*: Objective response reaction time in seconds. In other words,  time elapsed until button press (e for even, o for odd)
+
+* *Type*: Numeric
+
+* *Argument*: Time is a continuous variable
+
+
+
+
+
+\contributorline{Aleksandra Veresova}
+
+\Needspace{8\baselineskip}
+
+**obj.resp** 
+
+* *Description*: Participants were instructed to report the parity of the target stimulus, that is, whether the target digit was even or odd
+
+* *Type*: Factor
+
+* *Argument*: Categorical variable with 2 levels
+
+
+ \Needspace{8\baselineskip}
+
+**subject** 
+
+* *Description*: Participant id
+
+* *Type*: Factor
+
+* *Argument*: It would be useful to have it as a factor  if we want to include “subject” as one of the parameters.
+
+
+ \Needspace{8\baselineskip}
+
+**correct** 
+
+* *Description*: Did they get it right? 1 = correct, 0 = incorrect. 
+
+* *Type*: Logical
+
+* *Argument*: This is a  numerical coding corresponding to  true/false, so categorical variable with 2 levels
+
+
+
+
+\contributorline{Tamara Demcáková}
+
+```{r}
+
+data$trial.type <- factor(data$trial.type)
+data$pas <- factor(data$pas)
+data$cue <- factor(data$cue)
+data$task <- factor(data$task)
+data$target.type <- factor(data$target.type)
+data$obj.resp <- factor(data$obj.resp)
+data$subject <- factor(data$subject)
+data$correct <- as.logical(data$correct)
+
+```
+
+
+
+# Exercise B - Fit multilevel models for binomial data
+We __only__ look at the _experiment_ trials (_trial.type_)  
+
+
+
+
+\contributorline{Malou Thousig Møller}
+
+## 1) Fit a multilevel model that models _correct_ as dependent on _task_ with a unique intercept for each _subject_
+
+
+```{r warning=FALSE}
+exp_data = data %>% filter(trial.type == "experiment")
+
+model_1 = glmer(
+  correct ~ task + (1 | subject),
+  data = exp_data,
+  family = binomial
+)
+
+r.squaredGLMM(model_1)
+coef(summary(model_1))
+
+```
+
+\contributorline{Tamara Demcáková}
+
+### i. Does task explain performance? 
+
+The marginal R2m (marginal R²) measures the proportion of variance explained only by the fixed effects and the R2c (conditional R²) measures the proportion of variance explained by both the fixed and random effects. We report the theoretical R² values because the outcome is binomial. The theoretical approach calculates the variance based on the assumptions of the binomial distribution, while the delta method provides an alternative approximation. Therefore, theoretical R² was therefore used, since we are looking at an experiment with binomial outcomes.
+
+Judging by R2m, task alone explains only 0.003 of the variance. R2c reaches 0.102, which is to be expected since including random intercepts captures individual baseline differences and more complex models tend to explain more variance by default. When we consider the coefficients, task seems to at least partially explain performance since the trials in the singles condition were significantly more accurate than in the pairs condition (p < 0.01). But the coefficients  only tell us the direction and magnitude in which the task conditions affected the performance, not how well the task functions as a predictor. To test whether a task improves the fit of the model overall, we can compare it with a model that does not include the task as a predictor.
+
+```{r}
+model_0 <- glmer(
+  correct ~ 1 + (1 | subject),
+  data = exp_data,
+  family = binomial
+)
+
+anova(model_0, model_1)
+```
+
+Based on the  likelihood ratio test  (X²(2) = 22.573, p < 0.001) we can reject the null hypothesis that task does not improve the fit of the original model. In other words, our original "task + (1 | subject)" model performs significantly better than an intercept-only model even though we are adding 2 extra parameters.
+
+This is further supported by the *AIC* and *BIC* scores, although not to the same extent as the chi-square  (model_0: AIC = 13655, BIC = 13670 vs. model_1: AIC = 13636, BIC = 13666). AIC and BIC are statistical scores used to compare models by balancing the goodness of fit while penalising complexity to prevent overfitting where a lower score indicates a better model.
+
+
+
+\contributorline{Malou Thousig Møller}
+
+### ii. add _pas_ as a main effect on top of _task_ - what are the consequences of that?  
+
+
+```{r warning=FALSE}
+model_2 = glmer(
+  correct ~ task + pas + (1 | subject), 
+  data = exp_data,
+  family = binomial)
+    
+anova(model_1, model_2)
+r.squaredGLMM(model_2) 
+coef(summary(model_2))
+```
+
+
+
+Overall, adding pas as a main effect significantly improves the model compared with the model containing task alone. This can be seen in our chi-square statistic, the AIC/BIC, the R2 values as well as the z- and p-values. Below we elaborate further:
+
+The result of our chi-square statistic from the likelihood-ratio test was significant ( X²(3) = 1381.9, p < .001). Therefore, we can say that based on the chi-square we can reject the null hypothesis that adding pas does not improve model fit. This is furthermore supported by the *AIC and BIC* being lower (model_ 1: AIC = 13636, BIC = 13666 vs. model_2: AIC = 12260, BIC = 12312). 
+
+Looking at the R2-values, we see that adding pas as a fixed effect on top of task substantially increased the explanatory power of the model (model_1 (R2m = .003 and R2c = .102) vs. model_2 (R2m = .251 and R2c = .302). Therefore, adding pas increased the proportion of variance explained by the fixed effects from 0.3% to 25.1%, and the proportion of variance explained by both the fixed and random effects from 10.2% to 30.2%.
+
+Lastly, another change that can be seen is that pas changes the estimated effects of task. In model_1, where only task is a predictor, tasksingles showed a significant positive effect relative to the reference level being “taskpairs” (B = 0.166, z = 3.18, p = .001) while taskquadruplet was not significant (B = -0.075, z = -1.48, p = .140). In model_2, after adding pas as a predictor, neither tasksingles (B = -0.036, z = -0.65, p = .513) nor taskquadruplet (B = -0.027, z = -0.50, p = .620) was significant anymore. On the other hand, all levels of pas (pas2, pas3, pas4) showed significant positive effect relative to the reference level which was “pas1”. This suggests that the initial effect of task on correctness in model_1 was actually driven by differences in participants’ subjective awareness ratings on the PAS scale rather than the task type itself. 
+
+
+
+\contributorline{Malou Thousig Møller}
+
+### iii. now fit a multilevel model that models _correct_ as dependent on _pas_ with a unique intercept for each _subject_
+
+```{r}
+model_3 = glmer(
+correct ~ pas + (1 | subject), 
+ data = exp_data,
+ family = binomial
+)
+```
+    
+
+    
+    
+### iv. finally, fit a model that models the interaction between _task_ and _pas_  and their main effects, still with a unique intercept for each _subject_  
+
+
+```{r}
+model_4 = glmer(
+correct ~ pas * task + pas + task  + (1|subject), 
+data = exp_data,
+family = binomial
+)
+```
+
+ 
+
+\contributorline{Tamara Demcáková}
+
+### v. describe in your own words which model is the best in explaining the variance in accuracy, and based on your chosen model - write a short summary on what this says about accuracy as dependent on _pas_ and _task_. You should include at least one informative plot that shows the estimated probability of being correct for each of the levels of _task_ and _pas_ (and their interaction if you included that in your model). 
+
+```{r}
+anova(model_2, model_3, model_4)
+```
+
+The result of our chi-square statistic from the likelihood-ratio test of model_3 and model_2 was not significant ( X²(2) = 0.47, p = 0.79). Thus, we can not reject the null hypothesis that *task + pas + (1 | subject)* does not explain the variance in accuracy better than just *pas + (1 | subject)*. 
+
+Furthermore, the chi-square statistic from the likelihood ratio test of model_4 and model_2 was also not significant( X²(6) = 6.64, p = 0.36), suggesting that adding interaction between pas and task does not improve the fit beyond model_2.
+
+
+```{r}
+aic <- AIC(model_1, model_2, model_3, model_4)
+bic <- BIC(model_1, model_2, model_3, model_4)
+
+r2_1 <- r.squaredGLMM(model_1)
+r2_2 <- r.squaredGLMM(model_2)
+r2_3 <- r.squaredGLMM(model_3)
+r2_4 <- r.squaredGLMM(model_4)
+
+model_table <- data.frame(
+  Model = c("model_1", "model_2", "model_3", "model_4"),
+  df = aic$df,
+  AIC = aic$AIC,
+  BIC = bic$BIC,
+  R2m = c(r2_1[1, 1], r2_2[1, 1], r2_3[1, 1], r2_4[1, 1]),
+  R2c = c(r2_1[1, 2], r2_2[1, 2], r2_3[1, 2], r2_4[1, 2])
+)
+
+knitr::kable(
+  model_table,
+  digits = 3,
+  caption = "Comparison of candidate models"
+)
+
+```
+
+
+Model_4 (R2m = 0.252, R2c = 0.303) seems to explain slightly more variance than model_3 (R2m = 0.251, R2c = 0.302). However, these slight improvements in R2 come at the cost of 8 extra parameters (more than double compared to model_3), which is reflected in model_4's information criteria (AIC = 12 265.77, BIC = 12 362.44) which are higher than in model_3. 
+
+Based on likelihood ratio tests and information criteria we have deemed model_3 (correct ~ pas + (1 | subject)) to be the best fit of the four. Model_3 has the lowest AIC and BIC score (AIC = 12 256.88, BIC = 12 294.06) with 5 degrees of freedom which pose a relatively low cost - the only model simpler than model_3 is model_1 (df = 4) but its AIC  and BIC is substantially higher (AIC = 13 636.29, BIC = 13 666.03). Note: Since model_1 and model_3 are not nested in each other we can’t use likelihood ratios to compare them. 
+
+
+```{r}
+
+emm_pas <- as.data.frame(
+  emmeans(model_4, ~ pas * task, type = "response")
+)
+
+ggplot(
+  emm_pas,
+  aes(
+    x = pas,
+    y = prob,
+    fill = task
+  )
+) +
+  geom_col(
+    position = position_dodge(width = 0.9),
+    colour = "black"
+  ) +
+  geom_errorbar(
+    aes(
+      ymin = asymp.LCL,
+      ymax = asymp.UCL
+    ),
+    position = position_dodge(width = 0.9),
+    width = 0.25
+  ) +
+  scale_fill_manual(
+    values = c(
+      "red",
+      "blue",
+      "green"
+    ),
+    name = "task"
+  ) +
+  labs(
+    x = "PAS",
+    y = "Estimated probability of correct response",
+    title = "Estimated probability of being correct for each of the levels of task and PAS"
+  ) +
+  theme_classic()
+```
+
+
+\contributorline{Malou Thousig Møller}
+
+Based on the plot above of model_4,  we see that correctness is primarily driven by PAS rather than  task. When we look across all four levels of PAS, the probabilities of correct response for the 3 task conditions do not significantly differ within each PAS rating (overlapping 95% CIs), which indicates that performance does not differ across task conditions. Contrast that with pas where  we can see the difference in accuracy probabilities as we go from level 1 "no experience" (averaging around 50% as expected with random guesses)  to level 4 "clear experience" (approaching 100% accuracy). In other words, the plot shows that once we know a subject’s reported subjective state then knowing which task they were performing gives no additional ability to predict whether they were correct.
+
+\newpage
+
+
+# Exercise C - Fit multilevel models for count data
+
+We __only__ look at the _experiment_ trials (_trial.type_)
+
+\contributorline{Aleksandra Veresova}
+
+## 1) Initialise a new data frame, `data.count`. _count_ should indicate the number of times they categorized their experience as _pas_ 1-4 for each _task_. I.e. the data frame would have for subject 1: for task:singles, pas1 was used # times, pas2 was used # times, pas3 was used # times and pas4 was used # times. You would then do the same for task:pairs and task:quadruplet
+
+```{r}
+data.count <- data.frame('subject' = as.numeric(data$subject),
+                         'trial.type' = (data$trial.type),
+                         'pas' = as.factor(data$pas),
+                         'task' = (data$task)) %>%
+  filter(trial.type == "experiment") %>%
+  add_count(subject, task, pas, name = "count") %>%
+  distinct(pas, task, subject, .keep_all = TRUE)
+```
+
+```{r include=FALSE}
+data.count$task <- as.factor(data.count$task)
+data.count$pas <- as.factor(data.count$pas)
+data.count$subject <- as.factor(data.count$subject)
+```
+
+\contributorline{Isabella Kjerside Jensen-Dahm}
+
+## 2) Now fit a multilevel model that models a unique "slope" for _pas_ for each _subject_, Z, with the interaction between _pas_ and _task_ and their main effects being modelled on the first level, X
+
+```{r}
+model_slope = glmer(
+  count ~ pas * task + (1 + pas |subject),
+  data = data.count,
+  family = 'poisson'
+)
+```
+
+### i. which family should be used?
+
+We have chosen the family **poisson regression**, because we are modeling count data, which is appropriate for the number of times a subject categorized their experience as pas 1-4 for each _task_. As we’re modelling the data.count data frame that we created above, which counts the number of times each PAS category was used for each task and subject, Poisson is suitable in this model. Here the outcome yi represents the number of times that one PAS category was observed for that subject in every task.
+
+\contributorline{Aleksandra Veresova}
+
+### ii. why is a slope for _pas_ not really being modelled, and what are we modelling instead?
+
+The model is not modeling a slope for _pas_ because _pas_ is treated as a categorical variable rather than a continuous variable. Instead of estimating a linear relationship between _pas_ and _count_ the model estimates separate intercepts for each level of _pas_, to allow different baseline counts for each category. This means we are modeling the effect of each level of _pas_ on the count of responses, rather than a continuous change in count with increasing _pas_ values.
+
+### iv. when you have a converging fit - fit a model with only the main effects of _pas_ and _task_. Compare this with the model that also includes the interaction
+
+```{r}
+model_3.1 = glmer(
+  count ~ pas + task + (1 + pas |subject),
+  data = data.count,
+  family = 'poisson'
+)
+```
+
+```{r warning=FALSE}
+anova(model_3.1, model_slope)
+r.squaredGLMM(model_slope)
+r.squaredGLMM(model_3.1)
+```
+
+### v. indicate which of the two models, you would choose and why
+
+We would choose **model_slope** as we think this a better model for the count data “data.count” for the following reasons:
+
+1. The loglikelihood ratio is higher for model_slope than for model_3.1, which indicates that the model with the interaction between _pas_ and _task_ fits the data better than the model with only the main effects.
+2. A significant value in Chi-square test justifies having degrees of freedom value at 6 for the model_slope.
+3. AIC and BIC values are lower for model_slope than for model_3.1, which indicates a substantially better fit of the data, even after taking its greater complexity into account. Besides, there is also a significant p-value in the ANOVA test for the model_slope, indicating that the interaction between _pas_ and _task_ is statistically convincing. This suggests that the effect of _pas_ on the count of responses varies depending on the _task_, hence including this interaction provides a more accurate representation of the data.
+4. The R-squared value is also explaining more variance for model_slope, where the bigger difference is seen on marginal level, with a difference of approximately 2% , whereas the conditional R2 is only showing a difference of 0.1% Based on the three approximation methods producing almost identical R2 values, we estimated the marginal and conditional R2 to be robust.
+
+\contributorline{Isabella Kjerside Jensen-Dahm}
+
+### vi. based on your chosen model - write a short summary on what this says about the distribution of ratings as dependent on _pas_ and _task_ and their interaction. You should include at least one informative plot that shows the estimated rate of events for each of the levels of _task_ and _pas_ (and their interaction if you included that in your model)
+
+```{r}
+emm <- as.data.frame(
+  emmeans(
+    model_slope,
+    ~ pas * task,
+    type = "response"
+  )
+)
+
+ggplot(
+  emm,
+  aes(
+    x = task,
+    y = rate,
+    fill = pas
+  )
+) +
+  geom_col(
+    position = position_dodge(width = 0.9),
+    colour = "black"
+  ) +
+  geom_errorbar(
+    aes(
+      ymin = asymp.LCL,
+      ymax = asymp.UCL
+    ),
+    position = position_dodge(width = 0.9),
+    width = 0.25
+  ) +
+  scale_fill_manual(
+    values = c(
+      "red",
+      "orange",
+      "yellow",
+      "lightyellow"
+    ),
+    name = "PAS"
+  ) +
+  labs(
+    x = "Task",
+    y = "Estimated counts of ratings",
+    title = "Estimated counts for Pas and Task"
+  ) +
+  theme_classic()
+```
+
+The plot shows the estimated count of ratings on the y axis for each pas rating (colour) in the three tasks, portrayed on the x axis. 
+
+What is noticeable for the pairs and quadruplet tasks, is that the counts decrease from PAS1 (around 40 - quadruplets being a bit higher than pairs (about 2 in difference)) to PAS4 (around 15, with pairs being a bit higher, but very similar), meaning participants mostly reported little or no experience. In the singles task the pattern is flatter: PAS1 is lower (about 30) and PAS4 higher (about 21), so participants reported more clear experiences than in the other two tasks. Pairs and quadruplet look very similar, with quadruplet slightly more skewed towards PAS1. The error bars show 95% confidence intervals, but as many of them overlap, the differences between tasks, especially pairs and quadruplet, are uncertain.
+
+PAS 4 difference: In PAS 4, pairs (~14–15) is just slightly above quadruplet (~13–14), by roughly 1 unit.
+Overall, this suggests an interaction between pas and task, since the effect of pas depends on the task. This interaction fits with the knowledge about the model from above, where the R2M shows the modest increase between the fixed effects in the model without the interaction (12%) and with (13%). Along with the lower AIC value and the significant loglikelihood ratio statistically supports the visual information about an interaction between task and pas.
+
+
